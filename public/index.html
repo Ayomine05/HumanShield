@@ -1,128 +1,70 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HumanShield — Readiness Console</title>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HumanShield · Security training</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/script.js"></script>
 </head>
 <body>
-
-<div class="shell">
-
-  <aside class="rail">
-    <div class="rail-brand">
-      <span class="rail-brand-name">HumanShield</span>
-    </div>
-
-    <nav class="rail-nav">
-      <button class="rail-link is-active" data-view="dashboard">Dashboard</button>
-      <button class="rail-link" data-view="categories">Categories</button>
-      <button class="rail-link" data-view="profile">Behavioral profile</button>
-      <button class="rail-link" data-view="history">Test history</button>
-    </nav>
-  </aside>
-
-  <main class="main">
-    <header class="status-strip">
-      <div class="status-block status-block--primary">
-        <span class="status-label">Readiness score</span>
-        <span class="status-value" id="readiness-score">—</span>
-      </div>
-      <div class="status-block">
-        <span class="status-label">Lowest-scoring category</span>
-        <span class="status-value status-value--flag" id="weak-skill">—</span>
-      </div>
-      <div class="status-block">
-        <span class="status-label">Tests completed</span>
-        <span class="status-value" id="tests-completed">—</span>
-      </div>
-    </header>
-
-    <section class="view" data-view-panel="dashboard">
-      <div class="view-head">
-        <h1>Continue training</h1>
-        <p>Progress is linked to this browser. Clearing cookies starts a new profile.</p>
-      </div>
-
-      <div class="practice">
-        <div id="level"></div>
-        <progress id="coverage" max="9" value="0" aria-label="Categories practiced"></progress>
-        <h2 id="focus">Your next exercise</h2>
-        <p id="advice"></p>
-        <button class="case-row-action" id="practice">Start assessment</button>
-      </div>
-      <details class="practice">
-        <summary>Quick lesson &middot; Spot the manipulation</summary>
-        <p>Stop &rarr; Think &rarr; Verify &rarr; Act</p>
-        <p id="prompt"></p>
-        <div id="tactics"></div>
-        <p id="explanation" role="status"></p>
-        <button class="case-row-action" id="another" hidden>Next example</button>
-      </details>
-      <div class="case-list" id="dashboard-list"></div>
-    </section>
-
-    <section class="view" data-view-panel="categories" hidden>
-      <div class="view-head">
-        <h1>Categories</h1>
-        <p>Select a category to open a text or voice test.</p>
-      </div>
-
-      <div class="case-list" id="categories-list"></div>
-    </section>
-
-    <section class="view" data-view-panel="profile" hidden>
-      <div class="view-head">
-        <h1>Behavioral profile</h1>
-        <p>Bars show safe responses over time. Weights show how much each tested skill contributes to a test score. Avoiding a trap also builds that skill.</p>
-      </div>
-
-      <div class="profile-bars" id="profile-bars"></div>
-    </section>
-
-    <section class="view" data-view-panel="history" hidden>
-      <div class="view-head">
-        <h1>Test history</h1>
-        <p>Every completed session and how it scored.</p>
-      </div>
-
-      <table class="history-table">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Category</th>
-            <th>Mode</th>
-            <th>Difficulty</th>
-            <th>Score</th>
-          </tr>
-        </thead>
-        <tbody id="history-table-body"></tbody>
-      </table>
-    </section>
-
-    <section class="view" data-view-panel="test" hidden>
-      <div class="view-head">
-        <h1 id="test-title">Test</h1>
-        <p id="test-progress"></p>
-      </div>
-
-      <div class="test-call-bar" id="test-call-bar" hidden>
-        <span class="test-call-label">📞 Incoming call</span>
-        <button class="test-listen-btn" id="test-listen-btn">Play audio</button>
-      </div>
-
-      <div class="test-message" id="test-message"></div>
-
-      <div class="test-choices" id="test-choices"></div>
-
-      <div class="test-feedback" id="test-feedback" hidden></div>
-    </section>
-  </main>
-
-</div>
-
-<script src="script.js"></script>
-</body>
-</html>
+<button id="shade" hidden aria-label="Close menu"></button>
+<aside id="rail">
+  <a class="brand" href="#dashboard"><span data-icon="shield"></span>HumanShield</a>
+  <nav id="nav" aria-label="Main"></nav>
+  <footer><button id="help"><span data-icon="help"></span>Help & support</button>
+  <div class="service" id="service">Checking service…</div></footer>
+</aside>
+<main>
+<header>
+  <button id="menu" aria-label="Toggle navigation" aria-controls="rail" aria-expanded="false" data-icon="menu"></button>
+  <strong id="crumb">Dashboard</strong>
+  <button id="search" aria-label="Search workspace"><span data-icon="search"></span><span>Search workspace</span><kbd>Ctrl K</kbd></button>
+  <button id="bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" data-icon="bell"></button>
+  <button id="account" aria-label="Profile menu" aria-expanded="false" aria-haspopup="true"><b id="avatar">G</b><span data-icon="down"></span></button>
+  <div id="popover" hidden></div>
+</header>
+<div class="wrap">
+<div id="error" role="alert" hidden>Unable to load training data. <button id="retry">Retry</button></div>
+<div id="loading" role="status">Loading your workspace…</div>
+<div id="views" hidden>
+<section data-view-panel="dashboard">
+  <div class="row intro"><div><h1 id="greeting">Welcome back</h1><div id="subtitle"></div></div><span id="date"></span></div>
+  <div class="grid">
+    <article class="hero"><div class="eyebrow"><span data-icon="target"></span>Recommended training</div>
+      <h2 id="focus"></h2><p id="advice"></p>
+      <button class="primary" id="practice"></button>
+    </article>
+    <article><h3>Security readiness <button data-go="profile" aria-label="View behavioral profile" data-icon="arrow"></button></h3><div id="score"></div></article>
+  </div>
+  <div id="metrics"></div>
+  <div class="grid">
+    <article><h3>Training categories <button data-go="categories">View all <span data-icon="arrow"></span></button></h3><div id="dashboard-list"></div></article>
+    <article class="lesson"><div class="eyebrow"><span data-icon="bolt"></span>Quick lesson</div><h2>Spot the manipulation</h2>
+    <p id="prompt"></p><div id="tactics"></div><p id="explanation" role="status"></p><button id="another" hidden>Next example →</button></article>
+  </div>
+  <article><h3>Recent activity <button data-go="history">All history →</button></h3><div id="activity"></div></article>
+</section>
+<section data-view-panel="categories" hidden><h1>Training categories</h1><p>Choose a simulation. Difficulty adapts to your last result in each category.</p><article id="categories-list"></article></section>
+<section data-view-panel="profile" hidden><h1>Behavioral profile</h1><p>Safe responses across all attempts. Each weight shows how much the skill contributes when tested.</p><article id="skills"></article><article id="trend"></article></section>
+<section data-view-panel="history" hidden><h1>Test history</h1><p>Your completed assessments, newest first.</p><article id="history"></article></section>
+<section data-view-panel="test" hidden>
+  <div class="eyebrow">Training simulation</div><h1 id="test-title"></h1><p id="test-progress"></p>
+  <div id="test-call-bar" hidden><button id="test-listen-btn">Play audio</button></div>
+  <article id="test-message"></article><div id="test-choices"></div><article id="test-feedback" hidden></article>
+</section>
+<section data-view-panel="threats" hidden><h1>Threat intelligence</h1><p>Explore simulated threats by training category. No live threat feed is connected.</p>
+<article><div class="filters"><input id="query" type="search" placeholder="Search scenarios" aria-label="Search scenarios"><select id="status" aria-label="Status"><option value="">All statuses</option><option>Practiced</option><option>Untried</option></select><select id="sort" aria-label="Sort"><option>Category</option><option>Difficulty</option></select><select disabled aria-label="Severity unavailable"><option>Severity unavailable</option></select></div><div id="catalog"></div></article></section>
+<section data-view-panel="monitor" hidden><h1>Security monitoring</h1><p>Training platform status and connected services.</p><article id="health"></article></section>
+<section data-view-panel="vulnerabilities" hidden><h1>Vulnerability assessment</h1><p>Infrastructure scanning is unavailable. Practice your lowest-scoring behavioral skill below.</p><article id="weak"></article></section>
+<section data-view-panel="reports" hidden><h1>Reports</h1><p>Filter assessment activity by completion date and category.</p>
+<article><div class="filters"><label>From <input id="from" type="date"></label><label>To <input id="to" type="date"></label><select id="category" aria-label="Category"></select><button id="reset">Reset</button></div><div id="preview"></div></article><div id="reports"></div></section>
+<section data-view-panel="settings" hidden><h1>Settings</h1><p>Preferences apply to this browser.</p>
+<form id="settings"><article><h2>Account preferences</h2><label>Display name <input id="name" maxlength="32" placeholder="Guest"></label>
+<label>Training notifications <input type="checkbox" id="notify"></label><label>Appearance <select id="appearance"><option>Midnight</option><option>High contrast</option></select></label>
+<label>Reduce motion <input id="reduce" type="checkbox"></label><button class="primary">Save changes</button></article></form>
+<article id="security"><h2>Security preferences</h2><p>This guest profile uses a browser cookie. Anyone sharing this browser profile can see your training history. Password management and account sign-out require a registered account and are unavailable.</p><button class="danger" id="clear">Reset preferences</button></article></section>
+<section data-view-panel="missing" hidden><h1>Page not found</h1><p>That workspace view doesn’t exist.</p><button data-go="dashboard">Back to dashboard</button></section>
+</div></div></main>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="row"><h2 id="modalTitle"></h2><button aria-label="Close" id="close" data-icon="close"></button></div><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

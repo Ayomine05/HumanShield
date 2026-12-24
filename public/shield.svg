@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 280">
+<defs>
+<linearGradient id="rim" x2=".7" y2="1"><stop stop-color="#eeffff"/><stop offset=".35" stop-color="#21efff"/><stop offset=".7" stop-color="#267aff"/><stop offset="1" stop-color="#78cfff"/></linearGradient>
+<linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#1acbff"/><stop offset=".4" stop-color="#1357b7"/><stop offset="1" stop-color="#081b57"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#00dcff" stop-opacity=".6"/><stop offset="1" stop-color="#186aff" stop-opacity="0"/></radialGradient>
+<path id="shield" d="M182 39 Q218 61 252 67 V119 Q250 172 182 210 Q114 172 112 119 V67 Q146 61 182 39Z"/>
+<g id="wire" fill="none" stroke="#3084fc" stroke-width="1">
+<path d="M0 173h58l43-43h49M22 210l44-44h21l60-60M70 251l49-49v-20l38-38M31 74h44l20 20h34M64 26l38 38v12M6 116h72l16 16"/>
+<g fill="#48eaff"><circle cx="58" cy="173" r="3"/><circle cx="87" cy="166" r="2"/><circle cx="119" cy="202" r="3"/><circle cx="75" cy="74" r="2"/><circle cx="78" cy="116" r="2"/></g></g>
+</defs>
+<ellipse cx="182" cy="136" rx="152" ry="134" fill="url(#light)"/>
+<use href="#wire" opacity=".65"/><use href="#wire" transform="translate(360 0) scale(-1 1)" opacity=".8"/>
+<g fill="none" stroke="#458aff" opacity=".5"><circle cx="182" cy="123" r="103" stroke-dasharray="2 6"/><ellipse cx="182" cy="222" rx="101" ry="23"/><ellipse cx="182" cy="222" rx="77" ry="15"/></g>
+<ellipse cx="182" cy="222" rx="103" ry="17" fill="url(#light)"/>
+<use href="#shield" transform="translate(6 6)" fill="#102e85" stroke="#327aff" stroke-width="3"/>
+<use href="#shield" fill="url(#glass)" stroke="url(#rim)" stroke-width="4"/>
+<use href="#shield" transform="translate(20 14) scale(.89)" fill="none" stroke="#8dfaff"/>
+<path d="M182 41V207Q115 168 114 119V69Q149 61 182 41" fill="#21d6ff" opacity=".16"/>
+<path d="M151 120l22 22 41-47" fill="none" stroke="#aaffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
