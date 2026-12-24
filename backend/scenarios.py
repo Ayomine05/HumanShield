@@ -52,35 +52,19 @@ SCENARIOS_BY_CATEGORY = {
     }
 }
 
-DIFFICULTY_ORDER = ["Beginner", "Intermediate", "Advanced", "Expert"]
-
-
-def get_next_difficulty(last_score):
-    if last_score is None:
-        return "Beginner"
-    if last_score >= 90:
-        return "Expert"
-    if last_score >= 75:
-        return "Advanced"
-    if last_score >= 50:
-        return "Intermediate"
-    return "Beginner"
-
-
-def pick_scenario_for_category(category_id, last_score):
-    available = SCENARIOS_BY_CATEGORY.get(category_id)
-    if not available:
+def pick_scenario_for_category(category_id, last_score, previous_id=None):
+    tiers = SCENARIOS_BY_CATEGORY.get(category_id)
+    if not tiers:
         return None, None
 
-    target_difficulty = get_next_difficulty(last_score)
-    if target_difficulty in available:
-        return available[target_difficulty], target_difficulty
-
-    for difficulty in DIFFICULTY_ORDER:
-        if difficulty in available:
-            return available[difficulty], difficulty
-
-    return None, None
+    # Two decisions yield only 0, 50 or 100. Require practice at
+    # Advanced before unlocking Expert, even after a perfect first test.
+    difficulty = next(iter(tiers))
+    if last_score is not None and last_score >= 50:
+        difficulty = "Advanced"
+        if last_score >= 90 and previous_id in (tiers["Advanced"], tiers["Expert"]):
+            difficulty = "Expert"
+    return tiers[difficulty], difficulty
 
 
 def get_scenarios():

@@ -75,6 +75,17 @@ def init_db():
         )
     """)
 
+    # Existing rows have no known owner. Keep them unassigned.
+    cursor.execute("BEGIN IMMEDIATE")
+    for table in ("test_results", "skill_results"):
+        columns = {row["name"] for row in cursor.execute(f"PRAGMA table_info({table})")}
+        if "learner" not in columns:
+            cursor.execute(f"ALTER TABLE {table} ADD COLUMN learner TEXT")
+        cursor.execute(f"CREATE INDEX IF NOT EXISTS {table}_learner ON {table}(learner)")
+    if "attempt" not in {r["name"] for r in cursor.execute("PRAGMA table_info(test_results)")}:
+        cursor.execute("ALTER TABLE test_results ADD COLUMN attempt TEXT")
+    cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS attempts ON test_results(learner, attempt)")
+
     existing = cursor.execute("SELECT COUNT(*) FROM categories").fetchone()[0]
     if existing == 0:
         seed_categories(cursor)

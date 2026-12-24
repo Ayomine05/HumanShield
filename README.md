@@ -18,8 +18,9 @@ The demo uses temporary storage, so progress can reset between visits.
   Relationships, Government & Public Services, and Gaming &
   Entertainment
 - **Adaptive difficulty:** each category has three tiers. The next
-  test you get depends on your last score there, and 90%+ unlocks an
-  Expert-tier adaptive attacker
+  test depends on your last result. Below 50% returns you to the
+  starting tier. At least 50% moves you to Advanced. Scoring 90% or
+  higher on Advanced or Expert selects Expert next
 - **Adaptive attacker:** a branching phone-call simulation where the
   caller changes tactics based on your first reaction. Show alarm and
   they escalate urgency. Show skepticism and they pivot to false
@@ -99,16 +100,42 @@ organizations are impersonated beyond generic references, and the app
 never asks for or stores real passwords, OTPs, banking details, or
 other sensitive information. Everything you enter is a button choice.
 
+A random browser cookie identifies your training profile for one year.
+People sharing a browser profile share progress. Clearing cookies loses
+access to previous results. Existing anonymous results from before this
+change remain unassigned in SQLite. No account recovery is available.
+
+## Tests
+
+Run `python -m unittest discover -s tests` from the project root.
+
 ## Roadmap
 
-- [x] Dashboard and navigation
-- [x] Nine training categories, 27 scenarios
-- [x] Scoring, behavioral skill profile, and recommendations
-- [x] Adaptive difficulty and adaptive attacker
-- [x] Voice mode (spoken scenarios)
-- [x] Public demo deployment
-- [ ] User accounts and a persistent hosted database
-- [ ] Server-side grading of answers
-- [ ] Privacy policy and terms
-- [ ] Spoken responses (speech recognition)
-- [ ] AI-powered attacker
+Following the HumanShield architecture and awareness platform specifications:
+
+| Phase | Implementation |
+| --- | --- |
+| 1-3 | Dashboard, navigation, nine categories and Finance text assessment |
+| 4 | Server grading, weighted scores and five readiness bands |
+| 5-7 | Skill observations, targeted practice, category coverage and retest comparisons |
+| 8 | Adaptive category progression with a starting tier, Advanced and Expert |
+| 9 | Simulated calls with optional playback. Spoken responses pending |
+| 10 | Scripted adaptive branches |
+| 11 | Automated path, isolation, retry and scoring tests. Broader security review pending |
+| 12 | Local run and deployment instructions. Redeploy and verify the updated build |
+
+The dashboard also includes five unscored manipulation exercises. Remaining
+awareness MVP work includes accounts, organization roles, assignments and
+admin analytics. Persistent hosting is required for durable shared deployments.
+
+### Scoring and progress
+
+Each test averages decisions within each selected skill, then applies the
+specified weights across tested skills only. Verification and credential
+protection each count for 20%, manipulation and pressure each for 15%,
+and red flags, decision-making and reasoning each for 10%. Readiness averages
+the latest score in each attempted category. The profile separately credits
+safe choices for avoiding risky alternatives on that step. Recommendations
+prefer a current-tier scenario exercising the weakest observed skill.
+Retests compare the same scenario. Earlier scores retain their original
+grading and may differ in weighting from new results.

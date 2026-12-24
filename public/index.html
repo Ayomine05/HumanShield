@@ -31,7 +31,7 @@
         <span class="status-value" id="readiness-score">—</span>
       </div>
       <div class="status-block">
-        <span class="status-label">Primary weakness</span>
+        <span class="status-label">Lowest-scoring category</span>
         <span class="status-value status-value--flag" id="weak-skill">—</span>
       </div>
       <div class="status-block">
@@ -43,9 +43,24 @@
     <section class="view" data-view-panel="dashboard">
       <div class="view-head">
         <h1>Continue training</h1>
-        <p>Pick up where you left off, or start a new category.</p>
+        <p>Progress is linked to this browser. Clearing cookies starts a new profile.</p>
       </div>
 
+      <div class="practice">
+        <div id="level"></div>
+        <progress id="coverage" max="9" value="0" aria-label="Categories practiced"></progress>
+        <h2 id="focus">Your next exercise</h2>
+        <p id="advice"></p>
+        <button class="case-row-action" id="practice">Start assessment</button>
+      </div>
+      <details class="practice">
+        <summary>Quick lesson &middot; Spot the manipulation</summary>
+        <p>Stop &rarr; Think &rarr; Verify &rarr; Act</p>
+        <p id="prompt"></p>
+        <div id="tactics"></div>
+        <p id="explanation" role="status"></p>
+        <button class="case-row-action" id="another" hidden>Next example</button>
+      </details>
       <div class="case-list" id="dashboard-list"></div>
     </section>
 
@@ -61,7 +76,7 @@
     <section class="view" data-view-panel="profile" hidden>
       <div class="view-head">
         <h1>Behavioral profile</h1>
-        <p>Patterns detected across every test, updated after each session.</p>
+        <p>Bars show safe responses over time. Weights show how much each tested skill contributes to a test score. Avoiding a trap also builds that skill.</p>
       </div>
 
       <div class="profile-bars" id="profile-bars"></div>

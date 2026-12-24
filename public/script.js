@@ -1,19 +1,35 @@
-let currentScenario = null;
-let currentStepIndex = 0;
-let currentStepId = "start";
-let userAnswers = [];
+async function api(path, payload) {
+  const response = await fetch("/api/" + path, payload ? {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  } : {});
+  if (!response.ok) throw new Error("Request failed");
+  return response.json();
+}
 
-function loadAllData() {
-  fetch("/api/summary")
-    .then(response => response.json())
+function reportError() {
+  alert("Could not reach your training data. Check your connection and cookies, then try again.");
+}
+
+async function loadAllData() {
+  await api("summary")
     .then(data => {
-      document.getElementById("readiness-score").textContent = data.readinessScore ?? "\u2014";
+      document.getElementById("readiness-score").textContent = data.readinessScore === null ? "-" : data.readinessScore + "%";
+      element("level").textContent = data.readinessLevel + " / " + data.coverage + " of 9 categories practiced";
+      element("coverage").value = data.coverage;
       document.getElementById("weak-skill").textContent = data.weakSkill;
       document.getElementById("tests-completed").textContent = data.testsCompleted;
-    });
+    }).catch(reportError);
 
-  fetch("/api/categories")
-    .then(response => response.json())
+  api("recommendation").then(plan => {
+    element("focus").textContent = plan.skillName || "Start your first assessment";
+    element("advice").textContent = plan.action;
+    element("practice").textContent = plan.title;
+    element("practice").onclick = () => startTest(plan.scenarioId);
+  }).catch(reportError);
+
+  api("categories")
     .then(data => {
       renderCaseList("categories-list", data);
 
@@ -22,10 +38,9 @@ function loadAllData() {
         .slice(0, 4);
 
       renderCaseList("dashboard-list", priority);
-    });
+    }).catch(reportError);
 
-  fetch("/api/history")
-    .then(response => response.json())
+  api("history")
     .then(data => {
       const body = document.getElementById("history-table-body");
 
@@ -43,14 +58,13 @@ function loadAllData() {
           <td>${entry.score}%</td>
         </tr>
       `).join("");
-    });
+    }).catch(reportError);
 
-  fetch("/api/profile")
-    .then(response => response.json())
-    .then(data => renderProfileBars(data));
+  api("profile")
+    .then(data => renderProfileBars(data)).catch(reportError);
 }
 
-loadAllData();
+loadAllData().catch(reportError);
 
 function renderProfileBars(skills) {
   const container = document.getElementById("profile-bars");
@@ -62,7 +76,7 @@ function renderProfileBars(skills) {
 
     return `
       <div class="profile-bar-row">
-        <span class="profile-bar-label">${skill.name}</span>
+        <span class="profile-bar-label">${skill.name} <small>(${skill.weight}%)</small></span>
         <span class="profile-bar-track"><span class="profile-bar-fill" style="width: ${width}%"></span></span>
         <span class="profile-bar-value">${label}</span>
       </div>
@@ -97,131 +111,105 @@ function renderCaseList(containerId, categories) {
   });
 }
 
-function startTest(scenarioId) {
-  fetch(`/api/scenario/${scenarioId}`)
-    .then(response => response.json())
-    .then(data => {
-      currentScenario = data;
-      currentStepIndex = 0;
-      currentStepId = "start";
-      userAnswers = [];
+let generation = 0;
+const element = id => document.getElementById(id);
 
-      navLinks.forEach(l => l.classList.remove("is-active"));
-      panels.forEach(panel => {
-        panel.hidden = panel.dataset.viewPanel !== "test";
-      });
-
-      document.getElementById("test-title").textContent = currentScenario.title;
-      showStep();
-    });
+async function startTest(id) {
+  const token = ++generation;
+  try {
+    const test = await api("scenario/" + id);
+    if (token !== generation) return;
+    test.answers = [];
+    test.token = token;
+    navLinks.forEach(link => link.classList.remove("is-active"));
+    panels.forEach(panel => panel.hidden = panel.dataset.viewPanel !== "test");
+    element("test-title").textContent = test.title;
+    showStep(test, test.step);
+  } catch {
+    reportError();
+  }
 }
 
-function getCurrentStep() {
-  if (Array.isArray(currentScenario.steps)) {
-    return currentScenario.steps[currentStepIndex];
-  }
-  return currentScenario.steps[currentStepId];
-}
-
-function showStep() {
-  const step = getCurrentStep();
-  const branching = !Array.isArray(currentScenario.steps);
-
-  if (branching) {
-    const badge = currentScenario.adaptive ? "\u26a1 Adaptive call in progress" : "Call in progress";
-    document.getElementById("test-progress").textContent = badge;
-  } else {
-    document.getElementById("test-progress").textContent =
-      `Step ${currentStepIndex + 1} of ${currentScenario.steps.length}`;
-  }
-
-  document.getElementById("test-message").textContent = step.message;
-
-  const callBar = document.getElementById("test-call-bar");
-  if (currentScenario.mode === "voice") {
-    callBar.hidden = false;
-    document.getElementById("test-listen-btn").onclick = () => {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(step.message);
-      window.speechSynthesis.speak(utterance);
-    };
-  } else {
-    callBar.hidden = true;
+function showStep(test, step) {
+  element("test-progress").textContent = test.total
+    ? `Step ${test.answers.length + 1} of ${test.total}`
+    : test.mode === "voice" ? "Adaptive call" : "Adaptive conversation";
+  element("test-message").textContent = step.message;
+  element("test-feedback").hidden = true;
+  element("test-call-bar").hidden = test.mode !== "voice" || !window.speechSynthesis;
+  element("test-listen-btn").onclick = () => {
     window.speechSynthesis.cancel();
-  }
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(step.message));
+  };
 
-  const choicesContainer = document.getElementById("test-choices");
-  choicesContainer.innerHTML = step.choices.map(choice => `
-    <button class="test-choice-btn" data-choice-id="${choice.id}">${choice.text}</button>
-  `).join("");
-
-  document.getElementById("test-feedback").hidden = true;
-
-  choicesContainer.querySelectorAll(".test-choice-btn").forEach(button => {
-    button.addEventListener("click", () => {
-      const choiceId = button.dataset.choiceId;
-      const choice = step.choices.find(c => c.id === choiceId);
-      handleChoice(choice);
-    });
-  });
-}
-
-function handleChoice(choice) {
-  userAnswers.push({ safe: choice.safe, skill: choice.skill });
-
-  document.getElementById("test-choices").innerHTML = "";
-
-  const feedbackBox = document.getElementById("test-feedback");
-  feedbackBox.hidden = false;
-  feedbackBox.className = "test-feedback " + (choice.safe ? "is-safe" : "is-risky");
-
-  const branching = !Array.isArray(currentScenario.steps);
-  const isLastStep = branching
-    ? !choice.next
-    : currentStepIndex === currentScenario.steps.length - 1;
-
-  feedbackBox.innerHTML = `
-    <p>${choice.feedback}</p>
-    <button class="test-feedback-next" id="test-next-btn">${isLastStep ? "See results" : "Next"}</button>
-  `;
-
-  document.getElementById("test-next-btn").addEventListener("click", () => {
-    if (isLastStep) {
-      finishTest();
-    } else {
-      if (branching) {
-        currentStepId = choice.next;
-      } else {
-        currentStepIndex++;
+  const choices = element("test-choices");
+  choices.replaceChildren();
+  for (const choice of step.choices) {
+    const button = document.createElement("button");
+    button.className = "test-choice-btn";
+    button.textContent = choice.text;
+    button.onclick = async () => {
+      for (const item of choices.children) item.disabled = true;
+      window.speechSynthesis?.cancel();
+      const answers = [...test.answers, choice.id];
+      try {
+        const result = await api(`scenario/${test.id}/feedback`, { answers });
+        if (generation !== test.token) return;
+        test.answers = answers;
+        choices.replaceChildren();
+        element("test-call-bar").hidden = true;
+        const feedback = element("test-feedback");
+        feedback.hidden = false;
+        feedback.className = "test-feedback " + (result.safe ? "is-safe" : "is-risky");
+        const message = document.createElement("p");
+        message.textContent = result.feedback;
+        const next = document.createElement("button");
+        next.className = "test-feedback-next";
+        next.textContent = result.step ? "Next" : "See results";
+        next.onclick = () => result.step ? showStep(test, result.step) : finishTest(test, next);
+        feedback.replaceChildren(message, next);
+        next.focus();
+      } catch {
+        if (generation !== test.token) return;
+        for (const item of choices.children) item.disabled = false;
+        reportError();
       }
-      showStep();
-    }
-  });
+    };
+    choices.append(button);
+  }
+  choices.firstElementChild.focus();
 }
 
-function finishTest() {
-  fetch(`/api/scenario/${currentScenario.id}/score`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(userAnswers)
-  })
-    .then(response => response.json())
-    .then(result => {
-      return fetch("/api/recommendation")
-        .then(response => response.json())
-        .then(recommendation => {
-          document.getElementById("test-title").textContent = "Test complete";
-          document.getElementById("test-progress").textContent = "";
-          document.getElementById("test-message").innerHTML = `
-            <p>You scored ${result.score}% (${result.safeCount} of ${result.total} safe choices).</p>
-            <p><strong>Focus area: ${recommendation.skillName}.</strong> ${recommendation.action}</p>
-          `;
-          document.getElementById("test-choices").innerHTML = "";
-          document.getElementById("test-feedback").hidden = true;
-
-          loadAllData();
-        });
+async function finishTest(test, button) {
+  button.disabled = true;
+  try {
+    const result = await api(`scenario/${test.id}/score`, {
+      answers: test.answers, attempt: test.attempt
     });
+    loadAllData().catch(reportError);
+    const recommendation = await api("recommendation");
+    if (generation !== test.token) return;
+    element("test-title").textContent = "Test complete";
+    element("test-progress").textContent = "";
+    element("test-message").innerHTML = `
+      <strong>${result.level} / ${result.score}% weighted score</strong>
+      <p>${result.safeCount} of ${result.total} safe choices. Only tested skills count.</p>
+      <p>${result.change === null ? "First attempt at this scenario." : "Change since your last attempt: " + (result.change > 0 ? "+" : "") + result.change + " percentage points."}</p>
+      <p><strong>Focus area: ${recommendation.skillName}.</strong> ${recommendation.action}</p>
+    `;
+    for (const [label, id] of [["Practice: " + recommendation.title, recommendation.scenarioId], ["Retest", test.id]]) {
+      const action = document.createElement("button");
+      action.className = "case-row-action";
+      action.textContent = label;
+      action.onclick = () => startTest(id);
+      element("test-message").append(action);
+    }
+    element("test-feedback").hidden = true;
+  } catch {
+    button.disabled = false;
+    button.textContent = "Retry results";
+    reportError();
+  }
 }
 
 const navLinks = document.querySelectorAll(".rail-link");
@@ -229,7 +217,8 @@ const panels = document.querySelectorAll("[data-view-panel]");
 
 navLinks.forEach(link => {
   link.addEventListener("click", () => {
-    window.speechSynthesis.cancel();
+    generation++;
+    window.speechSynthesis?.cancel();
 
     navLinks.forEach(l => l.classList.remove("is-active"));
     link.classList.add("is-active");
@@ -241,3 +230,32 @@ navLinks.forEach(link => {
     });
   });
 });
+
+const examples = [
+  ["Your application expires in two minutes. Confirm now.", "Urgency", "The deadline discourages checking. Open the application portal independently."],
+  ["I am your director. Skip the usual approval process.", "Authority", "A job title is being used to bypass checks. Confirm with your manager through a known channel."],
+  ["Someone posted a private photo of you. See who it was.", "Curiosity", "Missing details tempt you to click. Check notifications in the official app."],
+  ["Pay a small fee to claim a guaranteed cash prize.", "Greed", "A promised reward makes an upfront fee seem worthwhile. Report the message."],
+  ["Your family is in danger unless you send money.", "Fear", "The threat is meant to trigger panic. Contact your family directly using a trusted number."]
+];
+
+function showLesson(index) {
+  const [prompt, answer, explanation] = examples[index];
+  element("prompt").textContent = '"' + prompt + '" Which tactic is being used?';
+  element("explanation").textContent = "";
+  element("another").hidden = true;
+  element("tactics").replaceChildren();
+  for (const [, tactic] of examples) {
+    const button = document.createElement("button");
+    button.textContent = tactic;
+    button.className = "case-row-action";
+    button.onclick = () => {
+      element("explanation").textContent = (tactic === answer ? "Correct. " : "Look for " + answer.toLowerCase() + ". ") + explanation;
+      element("another").hidden = false;
+      for (const item of element("tactics").children) item.disabled = true;
+    };
+    element("tactics").append(button);
+  }
+  element("another").onclick = () => showLesson((index + 1) % examples.length);
+}
+showLesson(0);

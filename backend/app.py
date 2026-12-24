@@ -1,5 +1,7 @@
 import os
 import sys
+import secrets
+import re
 from datetime import datetime, timezone
 
 # Make sibling modules (database.py, scenarios.py) importable no matter how
@@ -7,10 +9,11 @@ from datetime import datetime, timezone
 # as `backend.app`.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, g, jsonify, request, send_from_directory
 
 import database
 import scenarios
+import scoring
 
 # Static files (the web page, CSS, JS) live in public/. Vercel serves that
 # folder from its CDN; locally and on other hosts, Flask serves it itself.
@@ -85,11 +88,43 @@ def health():
     })
 
 
+@app.before_request
+def identify_learner():
+    if not request.path.startswith("/api/"):
+        return
+    g.learner = request.cookies.get("hs_learner", "")
+    if not re.fullmatch("[0-9a-f]{64}", g.learner):
+        if request.method == "POST":
+            return jsonify(error="Reload the page to start a session."), 409
+        g.learner = secrets.token_hex(32)
+        g.new_learner = True
+
+
+@app.after_request
+def protect_progress(response):
+    if hasattr(g, "learner"):
+        response.cache_control.no_store = True
+        if g.get("new_learner"):
+            response.set_cookie("hs_learner", g.learner, max_age=31536000,
+                                httponly=True, samesite="Lax",
+                                secure=request.is_secure or bool(os.getenv("VERCEL")))
+    return response
+
+
+def learner_categories(conn):
+    return conn.execute("""
+        SELECT c.id, c.name, c.sub, c.difficulty, t.score AS last_score, t.scenario_id
+        FROM categories c LEFT JOIN test_results t ON t.id = (
+            SELECT MAX(id) FROM test_results WHERE learner = ? AND category_id = c.id
+        )
+    """, (g.learner,)).fetchall()
+
+
 @app.route("/api/summary")
 def summary():
     conn = database.get_connection()
-    categories = conn.execute("SELECT * FROM categories").fetchall()
-    tests_completed = conn.execute("SELECT COUNT(*) FROM test_results").fetchone()[0]
+    categories = learner_categories(conn)
+    tests_completed = conn.execute("SELECT COUNT(*) FROM test_results WHERE learner = ?", (g.learner,)).fetchone()[0]
     conn.close()
 
     scored = [c for c in categories if c["last_score"] is not None]
@@ -99,20 +134,11 @@ def summary():
         weakest = min(scored, key=lambda c: c["last_score"])
         weak_skill = weakest["name"]
         _, next_difficulty = scenarios.pick_scenario_for_category(
-            weakest["id"], weakest["last_score"]
+            weakest["id"], weakest["last_score"], weakest["scenario_id"]
         )
         next_test = f'{weakest["name"]} \u00b7 {next_difficulty or weakest["difficulty"]}'
 
-        if readiness_score < 40:
-            level = "Vulnerable"
-        elif readiness_score < 60:
-            level = "Needs Training"
-        elif readiness_score < 75:
-            level = "Developing"
-        elif readiness_score < 90:
-            level = "Strong"
-        else:
-            level = "HumanShield Expert"
+        level = scoring.level(readiness_score)
     else:
         readiness_score = None
         weak_skill = "Not enough data"
@@ -124,6 +150,7 @@ def summary():
         "readinessLevel": level,
         "weakSkill": weak_skill,
         "testsCompleted": tests_completed,
+        "coverage": len(scored),
         "nextTest": next_test
     })
 
@@ -131,12 +158,12 @@ def summary():
 @app.route("/api/categories")
 def categories():
     conn = database.get_connection()
-    rows = conn.execute("SELECT * FROM categories").fetchall()
+    rows = learner_categories(conn)
     conn.close()
 
     data = []
     for row in rows:
-        scenario_id, adaptive_difficulty = scenarios.pick_scenario_for_category(row["id"], row["last_score"])
+        scenario_id, adaptive_difficulty = scenarios.pick_scenario_for_category(row["id"], row["last_score"], row["scenario_id"])
         data.append({
             "id": row["id"],
             "name": row["name"],
@@ -154,19 +181,20 @@ def history():
     conn = database.get_connection()
     rows = conn.execute("""
         SELECT test_results.completed_at, test_results.score,
-               categories.name AS category_name, categories.difficulty
+               categories.name AS category_name, test_results.scenario_id
         FROM test_results
         JOIN categories ON test_results.category_id = categories.id
-        ORDER BY test_results.completed_at DESC
-    """).fetchall()
+        WHERE test_results.learner = ?
+        ORDER BY test_results.id DESC
+    """, (g.learner,)).fetchall()
     conn.close()
 
     data = [
         {
             "date": row["completed_at"][:10],
             "category": row["category_name"],
-            "mode": "Text",
-            "difficulty": row["difficulty"],
+            "mode": SCENARIOS.get(row["scenario_id"], {}).get("mode", "text").title(),
+            "difficulty": SCENARIOS.get(row["scenario_id"], {}).get("difficulty", "Unknown"),
             "score": row["score"]
         }
         for row in rows
@@ -179,9 +207,9 @@ def profile():
     conn = database.get_connection()
     rows = conn.execute("""
         SELECT skill_id, AVG(safe) * 100 AS pct
-        FROM skill_results
+        FROM skill_results WHERE learner = ?
         GROUP BY skill_id
-    """).fetchall()
+    """, (g.learner,)).fetchall()
     conn.close()
 
     scores_by_skill = {row["skill_id"]: round(row["pct"]) for row in rows}
@@ -190,6 +218,7 @@ def profile():
         {
             "id": skill_id,
             "name": skill_name,
+            "weight": scoring.WEIGHTS[skill_id],
             "score": scores_by_skill.get(skill_id)
         }
         for skill_id, skill_name in SKILLS.items()
@@ -202,90 +231,137 @@ def recommendation():
     conn = database.get_connection()
     rows = conn.execute("""
         SELECT skill_id, AVG(safe) * 100 AS pct, COUNT(*) AS attempts
-        FROM skill_results
+        FROM skill_results WHERE learner = ?
         GROUP BY skill_id
-    """).fetchall()
+    """, (g.learner,)).fetchall()
+    categories = learner_categories(conn)
     conn.close()
-
     if not rows:
-        return jsonify({
-            "skill": None,
-            "skillName": None,
-            "action": "Complete a test to get a personalized recommendation."
-        })
+        return jsonify(skill=None, skillName=None, scenarioId="finance-otp-1",
+                       title="Finance assessment",
+                       action="Start with a simulated bank message to establish your baseline.")
 
-    weakest = min(rows, key=lambda r: r["pct"])
-    skill_id = weakest["skill_id"]
+    weakest = min(rows, key=lambda r: (r["pct"], -scoring.WEIGHTS[r["skill_id"]]))
+    skill = weakest["skill_id"]
+    # Prefer the learner's current tier, then an earlier exercise if
+    # none of the current tests offers practice in this skill.
+    candidates = []
+    for category in categories:
+        tiers = list(scenarios.SCENARIOS_BY_CATEGORY[category["id"]].values())
+        current, _ = scenarios.pick_scenario_for_category(
+            category["id"], category["last_score"], category["scenario_id"])
+        for distance, key in enumerate(reversed(tiers[:tiers.index(current) + 1])):
+            steps = SCENARIOS[key]["steps"]
+            if isinstance(steps, dict):
+                steps = steps.values()
+            if any(c["skill"] == skill for step in steps for c in step["choices"]):
+                last = category["last_score"]
+                candidates.append((distance, last if last is not None else -1, key))
+    _, _, key = min(candidates)
+    return jsonify(skill=skill, skillName=SKILLS[skill], action=RECOMMENDATIONS[skill],
+                   scenarioId=key, title=SCENARIOS[key]["title"])
 
-    return jsonify({
-        "skill": skill_id,
-        "skillName": SKILLS.get(skill_id, skill_id),
-        "action": RECOMMENDATIONS.get(skill_id, "Keep practicing this category.")
-    })
+
+SCENARIOS = scenarios.get_scenarios()
 
 
-@app.route("/api/scenario/<scenario_id>")
+def public_step(step):
+    return {
+        "message": step["message"],
+        "choices": [{"id": c["id"], "text": c["text"]} for c in step["choices"]]
+    }
+
+
+@app.get("/api/scenario/<scenario_id>")
 def scenario(scenario_id):
-    all_scenarios = scenarios.get_scenarios()
-    result = all_scenarios.get(scenario_id)
-
-    if result is None:
-        return jsonify({"error": "Scenario not found"}), 404
-
-    return jsonify(result)
-
-
-MAX_ANSWERS = 10
+    case = SCENARIOS.get(scenario_id)
+    if not case:
+        return jsonify(error="Scenario not found"), 404
+    steps = case["steps"]
+    branching = isinstance(steps, dict)
+    return jsonify(id=scenario_id, title=case["title"], mode=case.get("mode", "text"),
+                   attempt=secrets.token_hex(16), total=None if branching else len(steps),
+                   step=public_step(steps["start"] if branching else steps[0]))
 
 
-@app.route("/api/scenario/<scenario_id>/score", methods=["POST"])
-def score_scenario(scenario_id):
-    all_scenarios = scenarios.get_scenarios()
-    matching_scenario = all_scenarios.get(scenario_id)
-    if matching_scenario is None:
-        return jsonify({"error": "Scenario not found"}), 404
+def grade_path(steps, answers):
+    branching = isinstance(steps, dict)
+    step = steps["start"] if branching else steps[0]
+    graded = []
+    observations = []
+    for index, answer in enumerate(answers):
+        if step is None:
+            raise ValueError
+        choice = next((c for c in step["choices"] if c["id"] == answer), None)
+        if choice is None:
+            raise ValueError
+        graded.append(choice)
+        # A safe decision also resists each trap offered at this step.
+        skills = {choice["skill"]}
+        if choice["safe"]:
+            skills.update(c["skill"] for c in step["choices"] if not c["safe"])
+        observations.extend((skill, choice["safe"]) for skill in skills)
+        if branching:
+            step = steps.get(choice.get("next"))
+        else:
+            step = steps[index + 1] if index + 1 < len(steps) else None
+    return graded, step, observations
 
-    answers = request.get_json(silent=True)
-    if (
-        not isinstance(answers, list)
-        or not 0 < len(answers) <= MAX_ANSWERS
-        or not all(isinstance(a, dict) for a in answers)
-    ):
-        return jsonify({"error": "Expected a non-empty list of answers"}), 400
 
-    safe_count = sum(1 for a in answers if a.get("safe") is True)
-    total = len(answers)
-    score = round((safe_count / total) * 100)
+@app.post("/api/scenario/<scenario_id>/<any(feedback,score):action>")
+def score_scenario(scenario_id, action):
+    case = SCENARIOS.get(scenario_id)
+    if not case:
+        return jsonify(error="Scenario not found"), 404
+    payload = request.get_json(silent=True)
+    answers = payload.get("answers") if isinstance(payload, dict) else None
+    if not isinstance(answers, list) or not 1 <= len(answers) <= len(case["steps"]):
+        return jsonify(error="Invalid answers"), 400
+    try:
+        graded, step, observations = grade_path(case["steps"], answers)
+    except ValueError:
+        return jsonify(error="Invalid choice path"), 400
 
-    category_id = matching_scenario["category"]
+    if action == "feedback":
+        return jsonify(safe=graded[-1]["safe"], feedback=graded[-1]["feedback"],
+                       step=public_step(step) if step else None)
+
+    attempt = payload.get("attempt")
+    if step or not isinstance(attempt, str) or not re.fullmatch("[0-9a-f]{32}", attempt):
+        return jsonify(error="Expected a complete attempt"), 400
+
+    safe_count = sum(c["safe"] for c in graded)
+    score = scoring.weighted_score(graded)
     now = datetime.now(timezone.utc).isoformat()
     conn = database.get_connection()
-
-    conn.execute(
-        "INSERT INTO test_results (category_id, scenario_id, score, completed_at) VALUES (?, ?, ?, ?)",
-        (category_id, scenario_id, score, now)
-    )
-    conn.execute(
-        "UPDATE categories SET last_score = ? WHERE id = ?",
-        (score, category_id)
-    )
-
-    for answer in answers:
-        skill_id = answer.get("skill")
-        if skill_id in SKILLS:
-            conn.execute(
-                "INSERT INTO skill_results (skill_id, safe, completed_at) VALUES (?, ?, ?)",
-                (skill_id, 1 if answer.get("safe") is True else 0, now)
-            )
-
-    conn.commit()
-    conn.close()
-
-    return jsonify({
-        "score": score,
-        "safeCount": safe_count,
-        "total": total
-    })
+    try:
+        with conn:
+            inserted = conn.execute("""
+                INSERT INTO test_results
+                    (learner, attempt, category_id, scenario_id, score, completed_at)
+                VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(learner, attempt) DO NOTHING
+            """, (g.learner, attempt, case["category"], scenario_id, score, now))
+            if inserted.rowcount:
+                conn.executemany("""
+                    INSERT INTO skill_results (learner, skill_id, safe, completed_at)
+                    VALUES (?, ?, ?, ?)
+                """, [(g.learner, skill, safe, now) for skill, safe in observations])
+            else:
+                saved = conn.execute("""
+                    SELECT scenario_id, score FROM test_results WHERE learner=? AND attempt=?
+                """, (g.learner, attempt)).fetchone()
+                if saved["scenario_id"] != scenario_id or saved["score"] != score:
+                    return jsonify(error="Attempt already completed"), 409
+            previous = conn.execute("""
+                SELECT score FROM test_results WHERE learner=? AND scenario_id=?
+                AND id < (SELECT id FROM test_results WHERE learner=? AND attempt=?)
+                ORDER BY id DESC LIMIT 1
+            """, (g.learner, scenario_id, g.learner, attempt)).fetchone()
+    finally:
+        conn.close()
+    return jsonify(score=score, safeCount=safe_count, total=len(graded),
+                   level=scoring.level(score),
+                   change=score - previous["score"] if previous else None)
 
 
 if __name__ == "__main__":
