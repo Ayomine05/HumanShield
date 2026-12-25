@@ -189,3 +189,62 @@ button[aria-busy=true]::after{content:"";width:12px;height:12px;border:2px solid
   .case .tag{margin-left:0}
   .case>div{flex-basis:calc(100% - 50px)}
 }
+
+.light{color-scheme:light;--bg:#f4f7fc;--nav:#fff;--panel:#fff;--text:#162339;--muted:#485d78;--line:#c8d6e9;--cyan:#006799}
+.light header,.light #prompt,.light .ring strong{background:var(--nav)}
+.light :is(nav a,td,#prompt,button:not(.primary,.test-feedback-next),.tag,.eyebrow,.tile){color:#174977}
+.light .hero,.light .hero .eyebrow,.light #avatar{color:white}
+.light button:hover:not(.primary,.test-feedback-next),.light a:hover{background:#e0edff}
+.light .danger{color:#ad1639!important}
+.light .hero button{color:white!important}
+aside{scrollbar-width:thin}
+nav small{margin:15px 12px 6px}
+nav a{min-height:38px;margin:1px 0;padding:7px 12px}
+#test-choices button[aria-pressed=true]{border-color:var(--cyan);box-shadow:inset 3px 0 var(--cyan)}
+#test-choices .primary{justify-self:end}
+#meta{margin:18px 0}
+#auth{max-width:560px}
+#auth label,#identity label{display:grid;gap:7px;margin:10px 0}
+#auth input,#identity input{max-width:100%;width:100%}
+#auth input[type=checkbox]{width:44px}
+.deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px;margin:16px 0}
+.deck article{display:flex;flex-direction:column;gap:9px;overflow-wrap:anywhere}
+.deck button{margin-top:auto}
+#overview{margin-bottom:18px}
+#phone article{text-align:center;background:radial-gradient(circle at top,#214787,var(--nav));color:white}
+#phone .wave{display:inline-block;color:#64ebff;letter-spacing:4px;animation:pulse 1s infinite alternate}
+#phone button{color:white}
+#phone .filters{justify-content:center}
+#radar svg{width:min(100%,370px);height:auto;display:block;margin:auto}
+#radar text{font-size:10px;fill:currentColor;stroke:none}
+#popover{max-height:75vh;overflow:auto}
+#popover p{overflow-wrap:anywhere}
+#popover button{overflow-wrap:anywhere}
+#content{overflow-wrap:anywhere}
+#content article{margin:10px 0}
+@media print{body>*:not(dialog),dialog button{display:none!important}dialog[open]{display:block;position:static;overflow:visible;max-height:none;width:100%;background:white;color:black;box-shadow:none}dialog *{background:white!important;color:black!important;box-shadow:none!important}dialog article{break-inside:avoid}}
+
+#overview article{padding:18px}
+#overview progress{margin-bottom:6px;height:9px}
+#overview .row{font-size:13px}
+#records article,#mistakes article{margin:12px 0}
+#phone button{background:var(--nav);color:var(--text)}
+#phone #accept{background:#086345;color:white}
+#phone #decline,#phone #end{background:#9d2a3e;color:white}
+#phone article{background:linear-gradient(145deg,#17294d,#101e37)}
+#phone select,#phone input{color:var(--text)}
+#phone label{flex-wrap:wrap}
+#phone #ring{max-width:100%}
+#phone .wave{color:#67e2ff}
+#test-message details{margin-bottom:12px}
+#views h1,#views h2,#views h3,#accountForm,#content,.case{overflow-wrap:anywhere}
+#choices,#pool,#records{min-width:0}
+#categories-list{background:transparent;border:0;padding:0}
+#records .row{flex-wrap:wrap}
+@media(max-width:620px){
+ #history{padding:10px}
+ #history article{padding:12px}
+ #phone input{min-width:0}
+ #auth{padding:15px}
+ .deck article{padding:15px}
+}

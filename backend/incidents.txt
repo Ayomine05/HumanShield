@@ -1,0 +1,117 @@
+education
+Exam leak|Pay tonight for tomorrow's answer sheet.|Report the offer to exams staff|Buy a preview
+Library fine|Your library card expires NOW. Pay by gift card.|Check my library account directly|Send a small voucher
+Free laptop|Everyone qualifies! Install this prize app.|Check with student services|Install it in guest mode
+Student vote|Vote for your course rep using a code sent to your phone.|Open the student union election page|Forward the voting code
+Shared notes|A classmate shared revision notes through a new viewer.|Ask in the course channel|Grant the viewer mailbox access
+Lab schedule|The lab rota moved to a shared folder. Approve the sign-in prompt.|Ask the lab coordinator in person|Approve the prompt
+Accommodation|A room opened up. Reserve it through the attached payment form.|Check the housing portal|Pay the provisional deposit
+Bursary audit|Your instalment is pending. Reply with a photo of your student card.|Ask the bursary desk about the hold|Send the front of the card
+Research invite|Our department study needs permission to read your calendar and contacts.|Check the published ethics approval|Grant access until the study ends
+Placement forms|Your supervisor is away. The placement partner will collect identity files in chat.|Call the placement office|Upload a partial identity scan
+Transcript correction|The registrar flagged your last module. Use the delegated account to edit the grade.|Raise a ticket through the portal|Accept delegated access
+Tuition reconciliation|The receipt references your course. Switch the next payment to our clearing agent.|Verify payment instructions with accounts|Send a trial payment
+finance
+Lottery credit|Claim millions by paying a release fee today.|Dismiss and report the notice|Pay the fee
+Card expiry|Card blocked! Read back the code now.|Contact card services independently|Share the code
+Loan approval|No checks required. Send insurance money to receive funds.|Check the lender via a trusted directory|Transfer insurance money
+Crypto match|Deposit once and triple your balance in minutes.|Reject the guaranteed return|Invest a small sum
+ATM refund|Your failed withdrawal qualifies for a reversal. Scan this QR to start.|Check the transaction in my bank app|Scan at the machine
+Savings group|Our treasurer has a replacement wallet for this month's contributions.|Call the treasurer on file|Save the replacement wallet
+Direct debit|Cancel the subscription by approving a pending debit.|Review mandates in my app|Approve the debit
+Mortgage review|The valuation team needs your statement via a new file share.|Confirm the upload channel with my adviser|Share the statement
+Wallet recovery|Support can restore access if you import the recovery phrase here.|Use the original wallet recovery guide|Follow the supplied recovery form
+Escrow amendment|Your solicitor confirmed the closing date. Split the balance across two settlement accounts.|Call the solicitor using the signed agreement|Send the smaller portion
+Investment transfer|The fund merger requires a temporary custody switch before markets close.|Check the custodian notice independently|Authorize temporary custody
+Dispute settlement|Your dispute reference matches. Withdraw the claim before we process the settlement.|Keep the case open through official support|Close the claim
+work
+Payroll bonus|Claim your bonus by sending your account login.|Contact payroll internally|Reply with login details
+Prize survey|Win a phone for completing this external staff form.|Check staff announcements|Enter staff details
+Mailbox full|Your email closes today. Install the cleanup tool.|Open a help desk ticket|Run the cleaner
+Office access|Hold the secure door. I left my badge at home.|Refer the visitor to reception|Let them follow me
+IT remote fix|Support needs immediate remote access to stop a virus.|Call internal IT|Accept the remote session
+Benefits update|Your dependent record needs confirmation through this survey.|Open the HR portal|Complete the linked survey
+Team drive|A contractor requested edit access to the client folder.|Ask the project owner|Give temporary edit rights
+Interview task|A candidate sent a portfolio requiring a document add-in.|Request a standard format|Enable the add-in
+Courier pickup|A field engineer has a ticket for collection of your laptop.|Check the asset ticket with IT|Hand over the device
+Board review|The legal team delegated a confidential review to a private workspace.|Confirm workspace ownership with counsel|Upload board papers
+Audit exception|The auditor has last quarter's totals and needs a raw export to reconcile the variance.|Verify the data agreement through compliance|Send the unfiltered export
+Release window|The maintenance ticket matches. Grant the substitute engineer production rights during the freeze.|Use the approved change process|Authorize the substitute
+social
+Follower boost|Get unlimited followers with this login tool.|Remove the invitation|Connect my account
+Prize draw|You won! Send delivery money in five minutes.|Report the message|Send a shipping fee
+Profile ban|Avoid a permanent ban. Send a recovery code now.|Check account notices directly|Forward a code
+Photo tag|Someone posted your photos. Open this private viewer.|Check tags in the app|Install the viewer
+Fan club|Join the exclusive group by sharing your contact list.|Decline contact access|Sync contacts
+Creator invite|A sponsor needs access to your page analytics through its new dashboard.|Verify the sponsor through its published contact|Connect the dashboard
+Copyright appeal|Your latest post was disputed. Submit your appeal in this shared file.|Check the platform dispute centre|Complete the file
+Community poll|A moderator wants a session screenshot to verify votes.|Ask through official moderator tools|Send the screenshot
+Channel takeover|The founder needs you to transfer ownership during a migration.|Confirm in a known admin channel|Transfer ownership briefly
+Ad account|Our partner agency reconciled the last invoice. Add a billing administrator.|Verify the agency mandate|Approve the billing role
+Streaming rights|Your collaborator approved syndication. Grant long-term publishing permissions before launch.|Check the signed distribution terms|Accept the permission request
+Identity appeal|Your verified handle appears in an appeals case. Add our recovery address until the case closes.|Check the appeal in account settings|Add the address
+economy
+Recruitment fee|Guaranteed placement if you pay today.|Reject the fee|Pay to join
+Relief token|Free food vouchers. Forward to ten people.|Check the local relief office|Forward the promotion
+Debt wipe|Cancel all debts by sending your identity number.|Contact a debt adviser|Send the number
+Weekend income|Earn daily by receiving transfers for strangers.|Reject the transfer role|Try one transfer
+Freelance trial|The writing trial requires a paid platform membership.|Confirm contract terms directly|Buy membership
+Cooperative payout|Validate your membership by joining the new payout chat.|Ask the cooperative secretary|Post membership details
+Business directory|Your annual listing is due for renewal under a new provider.|Check the original contract|Pay the renewal invoice
+Remote payroll|We sent equipment funds. Return the excess before starting.|Ask my bank to confirm settlement|Return the difference
+Skills voucher|Your training subsidy is ready. Upload proof of address to the agent.|Check the programme portal|Send documents to the agent
+Franchise allocation|Your region has one licence left. Sign a personal guarantee pending board review.|Seek independent contract review|Sign the provisional guarantee
+Tender clearance|Your bid number matches. Pay a compliance bond through the assessment consultant.|Verify conditions in the tender portal|Transfer the bond
+Export insurance|Your shipment reference is correct. Endorse the replacement policy with an external broker.|Check policy details with the existing insurer|Authorize the broker
+shopping
+Flash sale|New phones at 99% off! Pay by transfer.|Check established retailers|Transfer a deposit
+Mystery parcel|Pay a gift card to unlock your parcel.|Check my orders|Send the voucher
+Store credit|Your credit expires now. Reply with your card PIN.|Contact the store independently|Reply with the PIN
+Free samples|Share your address book to unlock free products.|Decline permission|Upload contacts
+Return label|Install this label printer to receive your return code.|Request a label in my account|Install the attachment
+Buyer collection|A buyer has arranged collection. Confirm funds through the courier link.|Check cleared funds in my bank|Release the parcel on the receipt
+Warranty extension|The seller needs a photo of both sides of your payment card.|Use the manufacturer warranty page|Send the images
+Order correction|Your address is incomplete. A new delivery app will let you edit it.|Open my original order|Install the app
+Resale guarantee|A buyer requests proof of ownership via the full ticket barcode.|Use the platform transfer tool|Send the full barcode
+Refund processor|Your order total matches. Start a screen share to reconcile a duplicate charge.|Use the retailer dispute channel|Start sharing my screen
+Stock substitution|Our warehouse changed suppliers. Cancel buyer protection to accept a replacement.|Keep the order protected|Approve cancellation
+Marketplace appeal|The dispute includes your tracking history. Withdraw it before the seller can issue credit.|Contact platform support within the case|Withdraw the dispute
+personal
+New number|Mum, new phone! Send cash right now.|Call the saved number|Send cash
+Emergency fare|Stranded tonight. Buy me a voucher immediately.|Check with a trusted relative|Send a voucher
+Lost photos|Our old photos are here. Install this viewer.|Ask the friend directly|Install it
+Secret gift|Help surprise your neighbour. Send their home address.|Ask permission first|Share the address
+Family calendar|Join the reunion planner with permission to read all your messages.|Confirm with the organiser|Grant access
+Flat deposit|The landlord agreed to hold the room until lunch if you send a deposit.|Arrange a verified viewing|Pay before viewing
+Wedding list|Our registry moved to a private wallet after a site error.|Check with the couple directly|Use the wallet
+Medical appeal|An old classmate shared a fundraising page for a mutual friend.|Confirm the appeal with family|Donate using the forwarded link
+Shared album|Your relative needs a recovery key to restore the family album.|Use the original sharing controls|Share a recovery key
+Estate release|The executor knows the property address. Confirm a change of beneficiary by email.|Check through the established solicitor|Sign the emailed amendment
+Care invoice|The clinic quoted the appointment time. A billing partner needs payment before discharge.|Contact the clinic through its published desk|Pay the partner
+Travel rescue|A familiar voice mentions your trip. Arrange a private pickup for a minor without alerting anyone.|Contact the guardian independently|Book the pickup
+government
+Tax arrest|Pay a gift card now to avoid arrest.|Contact the public office independently|Pay by voucher
+Licence ban|Your licence expires today. Send a PIN to renew.|Check the licensing portal|Send a PIN
+Free housing|Guaranteed public housing for a cash deposit.|Ask the housing office|Pay the deposit
+Voter prize|Vote in this poll for a government reward.|Check public notices|Submit personal details
+Passport express|Skip the queue by paying a private officer.|Use published booking options|Pay the officer
+Parking review|Your appeal requires a fee through a new collection service.|Check my original citation|Use the payment link
+Census follow-up|A survey worker needs photos of everyone in the household.|Verify the visit with the census office|Provide the photos
+Benefit renewal|An adviser offers to manage your claim using delegated access.|Check the delegation process directly|Authorize the adviser
+Court listing|A hearing was rescheduled. Download the attached secure calendar plugin.|Contact the court registry|Enable the plugin
+Property record|The plot number matches. Approve a temporary transfer to correct a filing error.|Request a registry review|Approve the transfer
+Customs entry|The manifest is accurate. Your shipment needs a bond through a replacement agent.|Verify through my customs broker|Use the proposed agent
+Permit variance|An inspector quotes your file. Sign a blank consent page pending final measurements.|Request a completed official form|Sign the blank page
+gaming
+Skin raffle|Unlimited skins! Enter your recovery key.|Check the game store|Enter the key
+Rank boost|Send your login for instant top rank.|Block the offer|Share a login
+Free console|You won! Pay shipping by gift code.|Check event results|Send a gift code
+Cheat tool|Disable security for free upgrades.|Reject the download|Run the tool
+Team tryout|Our league uses a custom voice plugin for trials.|Verify league software requirements|Install the plugin
+Trade check|Send your rare item to a moderator for valuation.|Use the protected trade window|Transfer the item
+Guild vote|Confirm guild membership by scanning a sign-in QR.|Check guild announcements|Scan the sign-in code
+Tournament fee|The bracket changed. Pay the referee directly to keep your slot.|Contact the organiser in the tournament portal|Pay the referee
+Beta access|An early build requires permission to manage your cloud saves.|Check the publisher release page|Authorize cloud access
+Sponsor overlay|Your team contract references a sponsor. Import their broadcast profile with stream credentials.|Confirm technical requirements with the team|Share the stream key
+Roster dispute|The referee has match logs. Transfer captain rights until the complaint closes.|Appeal through league procedures|Delegate captain rights
+Account linking|Your purchase history matches. Link a temporary console account for entitlement repair.|Check linked devices through settings|Link the suggested account

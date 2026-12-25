@@ -1,10 +1,10 @@
 async function api(path, payload) {
   const response = await fetch("/api/" + path, payload ? {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-HumanShield": "1" },
     body: JSON.stringify(payload)
   } : {});
-  if (!response.ok) throw new Error("Request failed");
+  if (!response.ok) throw new Error((await response.json().catch(()=>({}))).error || "Request failed");
   return response.json();
 }
 
@@ -32,8 +32,15 @@ function icon(key) {
  return `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key] || paths.shield}"/></svg>`;
 }
 document.querySelectorAll("[data-icon]").forEach(node => node.innerHTML = icon(node.dataset.icon));
-const pages = {dashboard:"Dashboard",categories:"Training categories",profile:"Behavioral profile",history:"Test history",threats:"Threat intelligence",monitor:"Security monitoring",vulnerabilities:"Vulnerability assessment",reports:"Reports",settings:"Settings"};
-const groups = {dashboard:"Workspace",threats:"Security",settings:"Preferences"};
+const pages = {
+ dashboard:"Dashboard", categories:"Training centre", adaptive:"Adaptive training",
+ custom:"Custom practice", calls:"Call simulator", profile:"Behavioural profile",
+ history:"Assessment history", recommend:"Recommendations", awards:"Achievements",
+ reports:"Reports", settings:"Settings", access:"Account", threats:"Threat intelligence",
+ monitor:"Security monitoring", vulnerabilities:"Vulnerability assessment"
+};
+Object.assign(paths,{adaptive:paths.target,custom:paths.settings,calls:"M5 3h4l2 5-3 3q2 4 6 6l3-3 4 2v4q-1 3-7 0Q4 15 3 6Z",recommend:paths.bolt,awards:paths.shield,access:paths.target});
+const groups={dashboard:"Workspace",categories:"Training",profile:"Progress",settings:"Personal",threats:"Explore"};
 element("nav").innerHTML = Object.entries(pages).map(([id,name]) =>
  (groups[id] ? `<small>${groups[id]}</small>` : "") + `<a href="#${id}">${icon(id)}${name}</a>`).join("");
 const panels = document.querySelectorAll("[data-view-panel]");
@@ -81,10 +88,16 @@ function route(){
  view(Object.hasOwn(pages,id)?id:"missing");
 }
 function go(id){
+ if(activeTest)return confirmExit(()=>go(id));
  if(location.hash==="#"+id) route();
  else location.hash=id;
 }
-window.onhashchange=route;
+window.onhashchange=()=>{
+ if(!activeTest)return route();
+ const dest=location.hash;
+ window.history.replaceState(null,"",activeTest.origin||"/");
+ confirmExit(()=>go(dest.slice(1)||"dashboard"));
+};
 window.matchMedia("(min-width:1081px)").addEventListener("change",()=>drawer(false));
 element("close").onclick=()=>modal.close();
 element("menu").onclick=()=>drawer(element("shade").hidden);
@@ -97,7 +110,7 @@ document.addEventListener("click",e=>{
   modal.close();
   node.disabled=true;
   node.setAttribute("aria-busy","true");
-  startTest(node.dataset.start).finally(()=>{
+  startTest(node.dataset.start,node.dataset.mode).finally(()=>{
    node.disabled=false;
    node.removeAttribute("aria-busy");
   });
@@ -118,16 +131,25 @@ function readPrefs(){
 }
 let prefs=readPrefs();
 function preferences(){
+ document.body.classList.toggle("light",prefs.light===true);
  document.body.classList.toggle("contrast",prefs.contrast===true);
  document.body.classList.toggle("reduce",prefs.reduce===true);
+ element("name").maxLength=70;
  element("name").value=prefs.name||"";
- element("appearance").selectedIndex=prefs.contrast?1:0;
+ element("appearance").selectedIndex=prefs.light?2:prefs.contrast?1:0;
  element("notify").checked=prefs.notify!==false;
  element("reduce").checked=!!prefs.reduce;
  element("avatar").textContent=(prefs.name||"Guest")[0].toUpperCase();
- element("greeting").textContent=(new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening")+", "+(prefs.name||"Guest");
+ element("greeting").textContent="Welcome back, "+(prefs.name||"Guest");
 }
-function save(next){
+async function save(next){
+ if(data?.summary.account.signedIn){
+  try{
+   await api("account/profile",{name:next.name||data.summary.account.name,prefs:next});
+   await loadAllData();toast("Profile updated");
+  }catch(e){toast(e.message);}
+  return;
+ }
  try{localStorage.setItem("hsPrefs",JSON.stringify(next));}
  catch{return toast("Browser storage unavailable. Changes were not saved.");}
  prefs=next;
@@ -137,7 +159,7 @@ function save(next){
 }
 element("settings").onsubmit=e=>{
  e.preventDefault();
- save({...prefs,name:element("name").value.trim(),notify:element("notify").checked,contrast:!!element("appearance").selectedIndex,reduce:element("reduce").checked});
+ save({...prefs,name:element("name").value.trim(),notify:element("notify").checked,light:element("appearance").selectedIndex===2,contrast:element("appearance").selectedIndex===1,reduce:element("reduce").checked});
 };
 element("clear").onclick=()=>{
  dialog("Reset preferences?",'<p>Your training history will stay intact.</p><button class="danger" id="confirm">Reset preferences</button>');
@@ -157,23 +179,28 @@ function dropdown(id,html){
  pop.querySelector("button:not(:disabled)")?.focus();
 }
 element("account").onclick=()=>{
- dropdown("account",'<small>Guest session</small><button data-go="profile">My profile</button><button data-go="settings">Account settings</button><button id="securityLink">Security preferences</button><button id="support">Help & support</button><button disabled>Sign out · Guest mode</button>');
+ dropdown("account",'<button data-go="profile">My profile</button><button data-go="settings">Account settings</button><button id="securityLink">Security preferences</button><button id="support">Help & support</button><button data-go="access">Manage account</button>');
  if(pop.hidden)return;
+ if(data?.summary.account.signedIn){
+  const signout=document.createElement("button");
+  signout.textContent="Sign out";
+  signout.onclick=()=>activeTest?confirmExit(()=>confirmAccount("logout")):confirmAccount("logout");
+  pop.append(signout);
+ }
  element("support").onclick=()=>element("help").click();
  element("securityLink").onclick=()=>{go("settings");setTimeout(()=>element("security").scrollIntoView(),80);};
 };
-function noticeKey(){return [data.summary.testsCompleted,data.health.status,data.health.storage].join("-");}
 function updateBell(){
- element("bell").classList.toggle("unread",!!data && prefs.notify!==false && prefs.read!==noticeKey());
+ element("bell").classList.toggle("unread",!!data&&prefs.notify!==false&&data.summary.notices.some(n=>!n.seen));
 }
 element("bell").onclick=()=>{
- if(!data)return toast("Training data unavailable");
- const last=data.history[0];
- dropdown("bell",`<strong>Notifications</strong>${prefs.notify===false?'<p>Notifications disabled.</p><button data-go="settings">Settings</button>':`
- <p>Training service · ${data.health.status==="ok"?"Online":"Unavailable"}</p>
- ${last?`<button data-go="history">${last.category} · ${last.score}% · ${last.date}</button>`:""}
- <button id="read" ${prefs.read===noticeKey()?"disabled":""}>${prefs.read===noticeKey()?"All caught up":"Mark all as read"}</button>`}`);
- if(element("read"))element("read").onclick=()=>{save({...prefs,read:noticeKey()});closePop();};
+ if(!data)return;
+ const list=data.summary.notices;
+ dropdown("bell",prefs.notify===false?'<button data-go="settings">Notifications off</button>':
+ list.length?'<button id="read">Mark all as read</button><button id="erase">Clear notifications</button>'+list.map(n=>'<p>'+(n.seen?"":"New - ")+esc(n.message)+'</p>').join(""):"No notifications yet");
+ for(const id of ["read","erase"])if(element(id))element(id).onclick=async()=>{
+  try{await api("notices",{clear:id==="erase"});closePop();await loadAllData();}catch(e){toast(e.message);}
+ };
 };
 function search(){
  dialog("Search workspace",'<input id="lookup" type="search" placeholder="Search pages, scenarios and tests" aria-label="Search workspace"><div id="matches"></div>');
@@ -207,7 +234,7 @@ function cases(rows,inspect=false){
 function catalog(){
  const query=element("query").value.toLowerCase(), status=element("status").value;
  const key=element("sort").selectedIndex?"difficulty":"name";
- const levels=["Beginner","Intermediate","Advanced","Expert"];
+ const levels=["Beginner","Intermediate","Advanced"];
  const rows=data.categories.filter(c=>(c.name+" "+c.sub).toLowerCase().includes(query)&&(!status||status===(c.lastScore===null?"Untried":"Practiced"))).sort((a,b)=>key==="difficulty"?levels.indexOf(a.difficulty)-levels.indexOf(b.difficulty):a.name.localeCompare(b.name));
  const el=element("catalog");
  el.innerHTML=rows.length?cases(rows.slice(page*5,page*5+5),true)+`<div class="row"><button id="prev" ${page?"":"disabled"}>Previous</button>Page ${page+1} / ${Math.ceil(rows.length/5)}<button id="next" ${rows.length>5*(page+1)?"":"disabled"}>Next</button></div>`:"<p>No matching scenarios. Try a different filter.</p>";
@@ -223,7 +250,7 @@ function catalog(){
 for(const id of ["query","sort","status"])element(id).oninput=()=>{page=0;catalog();};
 function preview(){
  const [from,to,category]=["from","to","category"].map(k=>element(k).value);
- const rows=data.history.filter(h=>(!from||h.date>=from)&&(!to||h.date<=to)&&(!category||h.category===category));
+ const rows=data.history.filter(h=>h.training==="adaptive"&&(!from||h.date>=from)&&(!to||h.date<=to)&&(!category||h.category===category));
  element("preview").innerHTML=from&&to&&from>to?"<p>Choose an end date after the start date.</p>":rows.length?`<h3>Assessment activity · ${rows.length} tests <button id="export">Export CSV</button></h3>${chart(rows)}${table(rows)}`:"<p>No matching assessments.</p>";
  if(element("export"))element("export").onclick=()=>{
  dialog("Export assessment history",`<p>Include ${rows.length} matching assessments in a CSV file?</p><button class="primary" id="download">Download CSV</button>`);
@@ -253,7 +280,7 @@ function render(){
  element("metrics").innerHTML=[["shield","Tests completed",s.testsCompleted,"history"],["categories","Categories practiced",s.coverage+" / 9","categories"],["profile","Skills assessed",measured.length+" / 7","profile"],["target","Lowest category",s.coverage?s.weakSkill:"Unassessed","profile"]].map(([key,label,value,id])=>`<button data-go="${id}"><span class="tile">${icon(key)}</span><span>${label}<strong>${value}</strong></span></button>`).join("");
  element("dashboard-list").innerHTML=cases([...categories].sort((a,b)=>(a.lastScore??-1)-(b.lastScore??-1)).slice(0,4));
  element("categories-list").innerHTML=cases(categories);
- element("activity").innerHTML=table(history.slice(0,4));
+ element("activity").innerHTML=table(history.filter(h=>h.training==="adaptive").slice(0,4));
  element("history").innerHTML=table(history);
  element("skills").innerHTML=profile.map(p=>`<div class="row">${p.name} · ${p.weight}% weight <b>${p.score===null?"Unassessed":p.score+"%"}</b></div><progress aria-label="${p.name}" max="100" value="${p.score||0}"></progress>`).join("");
  element("trend").innerHTML="<h3>Assessment scores</h3>"+chart(history);
@@ -261,7 +288,7 @@ function render(){
  element("refresh").onclick=()=>loadAllData();
  element("category").innerHTML='<option value="">All categories</option>'+categories.map(c=>`<option>${c.name}</option>`).join("");
  element("reports").innerHTML=reportNames.map((n,i)=>`<article><h3>${n}</h3><p>${[s.readinessLevel+" · "+s.testsCompleted+" tests","Live threat feed unavailable.","Scanner unavailable.",online?"Training service online":"Service unavailable"][i]}</p><button data-go="${["profile","threats","vulnerabilities","monitor"][i]}">View ${["skills","simulations","practice","status"][i]}</button></article>`).join("");
- page=0;catalog();preview();updateBell();
+ page=0;catalog();preview();renderTraining();updateBell();
 }
 let requestNumber=0;
 async function loadAllData(){
@@ -282,105 +309,6 @@ element("retry").onclick=loadAllData;
 preferences();
 route();
 loadAllData();
-async function startTest(id) {
-  const token = ++generation;
-  try {
-    const test = await api("scenario/" + id);
-    if (token !== generation) return;
-    test.answers = [];
-    test.token = token;
-    view("test");
-    element("test-title").textContent = test.title;
-    showStep(test, test.step);
-  } catch {
-    reportError();
-  }
-}
-
-function showStep(test, step) {
-  element("test-progress").textContent = test.total
-    ? `Step ${test.answers.length + 1} of ${test.total}`
-    : test.mode === "voice" ? "Adaptive call" : "Adaptive conversation";
-  element("test-message").textContent = step.message;
-  element("test-feedback").hidden = true;
-  element("test-call-bar").hidden = test.mode !== "voice" || !window.speechSynthesis;
-  element("test-listen-btn").onclick = () => {
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(step.message));
-  };
-
-  const choices = element("test-choices");
-  choices.replaceChildren();
-  for (const choice of step.choices) {
-    const button = document.createElement("button");
-    button.className = "test-choice-btn";
-    button.textContent = choice.text;
-    button.onclick = async () => {
-      for (const item of choices.children) item.disabled = true;
-      window.speechSynthesis?.cancel();
-      const answers = [...test.answers, choice.id];
-      try {
-        const result = await api(`scenario/${test.id}/feedback`, { answers });
-        if (generation !== test.token) return;
-        test.answers = answers;
-        choices.replaceChildren();
-        element("test-call-bar").hidden = true;
-        const feedback = element("test-feedback");
-        feedback.hidden = false;
-        feedback.className = "test-feedback " + (result.safe ? "is-safe" : "is-risky");
-        const message = document.createElement("p");
-        message.textContent = result.feedback;
-        const next = document.createElement("button");
-        next.className = "test-feedback-next";
-        next.textContent = result.step ? "Next" : "See results";
-        next.onclick = () => result.step ? showStep(test, result.step) : finishTest(test, next);
-        feedback.replaceChildren(message, next);
-        next.focus();
-      } catch {
-        if (generation !== test.token) return;
-        for (const item of choices.children) item.disabled = false;
-        reportError();
-      }
-    };
-    choices.append(button);
-  }
-  choices.firstElementChild.focus();
-}
-
-async function finishTest(test, button) {
-  button.disabled = true;
-  button.textContent = "Saving...";
-  try {
-    const result = await api(`scenario/${test.id}/score`, {
-      answers: test.answers, attempt: test.attempt
-    });
-    loadAllData().catch(reportError);
-    const recommendation = await api("recommendation");
-    if (generation !== test.token) return;
-    toast("Assessment saved");
-    element("test-title").textContent = "Test complete";
-    element("test-progress").textContent = "";
-    element("test-message").innerHTML = `
-      <strong>${result.level} / ${result.score}% weighted score</strong>
-      <p>${result.safeCount} of ${result.total} safe choices. Only tested skills count.</p>
-      <p>${result.change === null ? "First attempt at this scenario." : "Change since your last attempt: " + (result.change > 0 ? "+" : "") + result.change + " percentage points."}</p>
-      <p><strong>Focus area: ${recommendation.skillName}.</strong> ${recommendation.action}</p>
-    `;
-    for (const [label, id] of [["Practice: " + recommendation.title, recommendation.scenarioId], ["Retest", test.id]]) {
-      const action = document.createElement("button");
-      action.className = "case-row-action";
-      action.textContent = label;
-      action.onclick = () => startTest(id);
-      element("test-message").append(action);
-    }
-    element("test-feedback").hidden = true;
-  } catch {
-    button.disabled = false;
-    button.textContent = "Retry results";
-    reportError();
-  }
-}
-
 const examples = [
   ["Your application expires in two minutes. Confirm now.", "Urgency", "The deadline discourages checking. Open the application portal independently."],
   ["I am your director. Skip the usual approval process.", "Authority", "A job title is being used to bypass checks. Confirm with your manager through a known channel."],

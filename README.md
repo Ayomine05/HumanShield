@@ -1,141 +1,67 @@
 # HumanShield
 
-A behavioral cybersecurity training platform. Instead of just asking
-"is this a scam?", HumanShield puts you inside realistic social
-engineering scenarios, tracks *how* you actually respond under
-pressure, and adapts future tests to your weak spots.
+HumanShield is an individual social-engineering training application. Practise how you respond to pressure using fictional messages and simulated phone calls.
 
-Core loop: **STOP → THINK → VERIFY → ACT**
+**STOP / THINK / VERIFY / ACT**
 
-**Live demo:** https://human-shield-vert.vercel.app
+[Hosted demo](https://human-shield-vert.vercel.app) uses temporary storage. Local changes appear there only after deployment.
 
-The demo uses temporary storage, so progress can reset between visits.
+## Run locally
 
-## What it does
+Use Python 3.12+ from the project root.
 
-- **27 scripted scenarios across 9 categories:** Education, Finance,
-  Work, Economy, Social Media, Shopping & E-commerce, Personal &
-  Relationships, Government & Public Services, and Gaming &
-  Entertainment
-- **Adaptive difficulty:** each category has three tiers. The next
-  test depends on your last result. Below 50% returns you to the
-  starting tier. At least 50% moves you to Advanced. Scoring 90% or
-  higher on Advanced or Expert selects Expert next
-- **Adaptive attacker:** a branching phone-call simulation where the
-  caller changes tactics based on your first reaction. Show alarm and
-  they escalate urgency. Show skepticism and they pivot to false
-  authority
-- **Voice mode:** phone-call scenarios can be played aloud using the
-  browser's built-in text-to-speech
-- **Seven tracked skills:** Verification, Credential Protection,
-  Manipulation Detection, Pressure Resistance, Red-Flag Recognition,
-  Safe Decision-Making, and Reasoning
-- **Behavioral profile:** per-skill percentages built from your real
-  answers over time
-- **Recommendation engine:** after every test, it names your weakest
-  skill and gives concrete advice
-- **Test history:** every completed session is recorded
-
-## Tech stack
-
-| Layer      | Technology                              |
-|------------|------------------------------------------|
-| Frontend   | HTML, CSS, vanilla JavaScript            |
-| Backend    | Python + Flask                           |
-| Database   | SQLite                                   |
-| Hosting    | Vercel                                   |
-
-No frontend frameworks or build tools required.
-
-## Project structure
-
-```
-HumanShield/
-├── public/
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
-├── backend/
-│   ├── app.py            (API routes, serves the frontend)
-│   ├── scenarios.py      (all scenario content + difficulty logic)
-│   ├── database.py       (SQLite setup)
-│   └── requirements.txt
-├── database/
-│   └── humanshield.db    (created automatically, not tracked in git)
-├── pyproject.toml        (tells Vercel where the app lives)
-├── .gitignore
-└── README.md
+```sh
+python -m pip install -r backend/requirements.txt
+python -m flask --app backend.app run --host 127.0.0.1 --port 5000
 ```
 
-## Running it locally
+Open http://127.0.0.1:5000. Flask serves the API and vanilla HTML, CSS, and JavaScript together. No frontend build step is needed.
 
-```bash
-cd backend
-pip install -r requirements.txt
-python app.py
+## Training
+
+- Training centre contains nine categories and 135 scenarios. The original 27 scripts retain their identifiers. Another 108 authored incident prompts use shared decision and follow-up templates. They are rule-based simulations.
+- Adaptive training updates formal category scores, skill observations, recommendations, achievements and readiness. Each category starts at Beginner. A latest score below 50 selects Beginner, 50-74 Intermediate and 75+ Advanced. This introduces an intermediate practice step where the old progression skipped it. A score of 90+ on Advanced prioritises a former Expert branching scenario among equally practised choices. Only three difficulty labels appear.
+- Selection favours the least attempted options, then the challenge and weakest skill, with random tie breaks. Focused recommendations prioritise skills first. Answer order is shuffled by the server. Users can revisit choices before finishing. Only submitted decisions on the final path count. These are educational self-assessments.
+- Custom practice lets you choose any level or a suggested less-practised scenario. The call simulator also defaults to practice. Practice reports appear in history but never affect readiness or formal profile scores. Retests compare the same scenario and training mode.
+- Calls run in the browser with a readable transcript and structured choices. Accept or decline without sharing a phone number. Supported browsers can read the script, change voice or volume, pause and replay. Optional ringtone playback uses a local file you select. No microphone, dialler or speech recognition is required.
+- Review decisions, safe alternatives and advice in Assessment history. Use the print dialog to save a PDF where supported. Reports exports formal results to CSV. Earlier records without saved answers retain score summaries.
+- Keyboard shortcut Ctrl or Command + K opens workspace search. Settings include light, midnight and high contrast themes.
+
+## Scores and milestones
+
+Weights are verification 20%, credential protection 20%, manipulation detection 15%, pressure resistance 15%, red-flag recognition 10%, safe decision-making 10% and reasoning 10%. Each test averages selected choices within a skill then normalises the weights over tested skills. The longer-term profile also credits avoiding the risky alternatives offered in a step. An unassessed skill has no score. Radar axes without observations start at the centre.
+
+Readiness averages the latest formal score in each attempted category. Bands are Vulnerable (0-39), Needs Training (40-59), Developing (60-74), Strong (75-89) and Security Ready (90-100). Skills below 75% are flagged for practice. A session in dashboard counts is a completed assessment or practice run.
+
+Achievements are recorded on formal completion. First Steps requires one assessment. Verification Champion and Pressure Resistant require at least three respective observations with 80% safe responses. Threat Spotter requires three safe manipulation observations. Consistent Learner requires three UTC dates. HumanShield Advanced requires 90% readiness across nine categories.
+
+Signed-in learners earn Foundation at 3 categories and 60% readiness, Awareness at 6 and 75%, Security Ready at 9 and 90%. Awards are checked on each formal completion, including the next assessment after importing guest progress. Certificate names, dates, serials and scores are snapshots. These are personal learning records without professional accreditation.
+
+## Privacy and accounts
+
+The browser holds a random HttpOnly guest cookie for up to one year. Guest history is shared by people using the same browser profile. Clearing cookies loses access. Register with the optional import checkbox only for your own history. Only records linked to the current guest cookie are moved. Unassigned legacy records remain unassigned. Signing into an existing account does not import training results.
+
+Account registration stores name, email, a Werkzeug password hash and preferences. Sessions use random opaque cookies backed by expiring hashed tokens, with a 12-hour lifetime or 30 days for Remember me. Password changes revoke prior sessions. Account deletion requires the current password and deletes associated account records. Login attempts are limited by email and remote address. The same-origin frontend sends JSON with a custom request header. Do not enable cross-origin credentials. Email verification and forgotten-password email delivery are not configured.
+
+SQLite stores scenario references, call status, responses to fictional choices, scores, skill observations, recommendations, notifications and achievements. Never supply personal passwords, OTPs, payment details or sensitive data to a training scenario. Browser speech services and available voices vary by device. No live threat detection or infrastructure scanning is connected.
+
+## Storage and deployment
+
+- Local SQLite defaults to database/humanshield.db. Use DATABASE_PATH for an absolute filename on a writable, durable volume. Startup adds missing schema elements. Back up an existing database before upgrading. Keep the database and its backups outside public/.
+- For persistent hosting use a single application host with a persistent disk and HTTPS. For example, set DATABASE_PATH=/data/humanshield.db and HS_HTTPS=1 behind a TLS reverse proxy, then run gunicorn backend.app:app on Linux. Restrict disk access and configure backups. Verify /health and test that data survives a restart. The health label reflects path configuration, not a guarantee from a storage provider.
+- On Vercel the project entrypoint is backend.app:app in pyproject.toml. SQLite is temporary and may differ across instances. Accounts are disabled there. A run may need to restart after an instance changes. DATABASE_PATH alone cannot provide durable storage on Vercel. This version supports persistence via a mounted SQLite disk. A managed database adapter and migration are still required for persistent Vercel accounts.
+- Flask's development server is for local use. Review HTTPS, proxy configuration, rate limiting, privacy, and backups before serving real accounts.
+
+## Source and checks
+
+- backend/app.py handles API requests, grading transactions, progress and reports.
+- backend/accounts.py handles account operations, rate limits and sessions.
+- backend/database.py owns SQLite connections and migrations.
+- backend/scenarios.py, backend/library.py and backend/incidents.txt define the scenario catalogue and adaptive selection. backend/scoring.py defines weights and bands.
+- public/script.js manages the workspace. public/training.js handles assessment flows, calls, learning views and accounts.
+
+```sh
+python -m unittest discover -s tests
 ```
 
-Then open **http://127.0.0.1:5000** in your browser. Flask serves both
-the page and the API, so there is nothing else to start. The database
-is created automatically on first run.
-
-## Deployment
-
-The app is deployed on Vercel as a single Flask project:
-
-- Root Directory: the repository root
-- Application Preset: Flask
-- `pyproject.toml` points Vercel at `backend.app:app`
-- Static files are served from `public/`
-
-Vercel's filesystem is read-only except for a temporary folder, so on
-that host the app automatically keeps its database in temporary
-storage. To use a persistent location on another host, set the
-`DATABASE_PATH` environment variable.
-
-## Safety and privacy
-
-All scenarios are fictional training simulations. No real
-organizations are impersonated beyond generic references, and the app
-never asks for or stores real passwords, OTPs, banking details, or
-other sensitive information. Everything you enter is a button choice.
-
-A random browser cookie identifies your training profile for one year.
-People sharing a browser profile share progress. Clearing cookies loses
-access to previous results. Existing anonymous results from before this
-change remain unassigned in SQLite. No account recovery is available.
-
-## Tests
-
-Run `python -m unittest discover -s tests` from the project root.
-
-## Roadmap
-
-Following the HumanShield architecture and awareness platform specifications:
-
-| Phase | Implementation |
-| --- | --- |
-| 1-3 | Dashboard, navigation, nine categories and Finance text assessment |
-| 4 | Server grading, weighted scores and five readiness bands |
-| 5-7 | Skill observations, targeted practice, category coverage and retest comparisons |
-| 8 | Adaptive category progression with a starting tier, Advanced and Expert |
-| 9 | Simulated calls with optional playback. Spoken responses pending |
-| 10 | Scripted adaptive branches |
-| 11 | Automated path, isolation, retry and scoring tests. Broader security review pending |
-| 12 | Local run and deployment instructions. Redeploy and verify the updated build |
-
-The dashboard also includes five unscored manipulation exercises. Remaining
-awareness MVP work includes accounts, organization roles, assignments and
-admin analytics. Persistent hosting is required for durable shared deployments.
-
-### Scoring and progress
-
-Each test averages decisions within each selected skill, then applies the
-specified weights across tested skills only. Verification and credential
-protection each count for 20%, manipulation and pressure each for 15%,
-and red flags, decision-making and reasoning each for 10%. Readiness averages
-the latest score in each attempted category. The profile separately credits
-safe choices for avoiding risky alternatives on that step. Recommendations
-prefer a current-tier scenario exercising the weakest observed skill.
-Retests compare the same scenario. Earlier scores retain their original
-grading and may differ in weighting from new results.
+The suite uses a temporary database. It checks decision paths, grading, progression, guest migration, authentication, data isolation, practice, call states, achievements and certificate eligibility.

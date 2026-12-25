@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HumanShield · Security training</title>
 <link rel="stylesheet" href="/style.css">
+<script defer src="/training.js"></script>
 <script defer src="/script.js"></script>
 </head>
 <body>
@@ -27,6 +28,12 @@
 <div id="error" role="alert" hidden>Unable to load training data. <button id="retry">Retry</button></div>
 <div id="loading" role="status">Loading your workspace…</div>
 <div id="views" hidden>
+<section data-view-panel="adaptive" hidden><h1>Adaptive training</h1><p>Start at your recommended level. Completed assessments update your readiness.</p><div id="adaptive-list"></div></section>
+<section data-view-panel="custom" hidden><h1>Custom practice</h1><p>Explore any level without changing your formal scores or progression.</p><article id="picker"></article><div id="mistakes"></div></section>
+<section data-view-panel="calls" hidden><h1>Call simulator</h1><p>Fictional in-app practice. No phone number, microphone or real call required.</p><div id="call-list"></div></section>
+<section data-view-panel="recommend" hidden><h1>Recommendations</h1><div id="guidance"></div></section>
+<section data-view-panel="awards" hidden><h1>Achievements</h1><div id="badges"></div><div id="certs"></div></section>
+<section data-view-panel="access" hidden><h1>Personal account</h1><article id="auth"></article></section>
 <section data-view-panel="dashboard">
   <div class="row intro"><div><h1 id="greeting">Welcome back</h1><div id="subtitle"></div></div><span id="date"></span></div>
   <div class="grid">
@@ -36,19 +43,19 @@
     </article>
     <article><h3>Security readiness <button data-go="profile" aria-label="View behavioral profile" data-icon="arrow"></button></h3><div id="score"></div></article>
   </div>
-  <div id="metrics"></div>
+  <div id="metrics"></div><div class="filters"><button data-go="adaptive">Adaptive training</button><button data-go="custom">Custom practice</button><button data-go="calls">Call simulator</button></div><div id="overview"></div>
   <div class="grid">
-    <article><h3>Training categories <button data-go="categories">View all <span data-icon="arrow"></span></button></h3><div id="dashboard-list"></div></article>
+    <article><h3>Training centre <button data-go="categories">View all <span data-icon="arrow"></span></button></h3><div id="dashboard-list"></div></article>
     <article class="lesson"><div class="eyebrow"><span data-icon="bolt"></span>Quick lesson</div><h2>Spot the manipulation</h2>
     <p id="prompt"></p><div id="tactics"></div><p id="explanation" role="status"></p><button id="another" hidden>Next example →</button></article>
   </div>
   <article><h3>Recent activity <button data-go="history">All history →</button></h3><div id="activity"></div></article>
 </section>
-<section data-view-panel="categories" hidden><h1>Training categories</h1><p>Choose a simulation. Difficulty adapts to your last result in each category.</p><article id="categories-list"></article></section>
-<section data-view-panel="profile" hidden><h1>Behavioral profile</h1><p>Safe responses across all attempts. Each weight shows how much the skill contributes when tested.</p><article id="skills"></article><article id="trend"></article></section>
-<section data-view-panel="history" hidden><h1>Test history</h1><p>Your completed assessments, newest first.</p><article id="history"></article></section>
+<section data-view-panel="categories" hidden><h1>Training centre</h1><p>Choose a simulation. Difficulty adapts to your last result in each category.</p><article id="categories-list"></article></section>
+<section data-view-panel="profile" hidden><h1>Behavioural intelligence profile</h1><p>Safe responses across all attempts. Each weight shows how much the skill contributes when tested.</p><article id="skills"></article><article id="radar"></article><article id="trend"></article></section>
+<section data-view-panel="history" hidden><h1>Assessment history</h1><p>Your completed assessments, newest first.</p><article id="history"></article></section>
 <section data-view-panel="test" hidden>
-  <div class="eyebrow">Training simulation</div><h1 id="test-title"></h1><p id="test-progress"></p>
+  <div class="row"><button id="back">&larr; Back</button><button class="danger" id="exit">Exit assessment</button></div><p id="meta"></p><div id="phone"></div><progress id="stepMeter" aria-label="Progress"></progress><h1 id="test-title"></h1><p id="test-progress"></p>
   <div id="test-call-bar" hidden><button id="test-listen-btn">Play audio</button></div>
   <article id="test-message"></article><div id="test-choices"></div><article id="test-feedback" hidden></article>
 </section>
@@ -56,11 +63,11 @@
 <article><div class="filters"><input id="query" type="search" placeholder="Search scenarios" aria-label="Search scenarios"><select id="status" aria-label="Status"><option value="">All statuses</option><option>Practiced</option><option>Untried</option></select><select id="sort" aria-label="Sort"><option>Category</option><option>Difficulty</option></select><select disabled aria-label="Severity unavailable"><option>Severity unavailable</option></select></div><div id="catalog"></div></article></section>
 <section data-view-panel="monitor" hidden><h1>Security monitoring</h1><p>Training platform status and connected services.</p><article id="health"></article></section>
 <section data-view-panel="vulnerabilities" hidden><h1>Vulnerability assessment</h1><p>Infrastructure scanning is unavailable. Practice your lowest-scoring behavioral skill below.</p><article id="weak"></article></section>
-<section data-view-panel="reports" hidden><h1>Reports</h1><p>Filter assessment activity by completion date and category.</p>
+<section data-view-panel="reports" hidden><h1>Reports</h1><p>Filter formal assessments by completion date and category. Practice is available in Assessment history.</p>
 <article><div class="filters"><label>From <input id="from" type="date"></label><label>To <input id="to" type="date"></label><select id="category" aria-label="Category"></select><button id="reset">Reset</button></div><div id="preview"></div></article><div id="reports"></div></section>
-<section data-view-panel="settings" hidden><h1>Settings</h1><p>Preferences apply to this browser.</p>
-<form id="settings"><article><h2>Account preferences</h2><label>Display name <input id="name" maxlength="32" placeholder="Guest"></label>
-<label>Training notifications <input type="checkbox" id="notify"></label><label>Appearance <select id="appearance"><option>Midnight</option><option>High contrast</option></select></label>
+<section data-view-panel="settings" hidden><h1>Settings</h1><p>Guest preferences stay on this browser. Signed-in settings follow your account.</p>
+<article id="identity"></article><form id="settings"><article><h2>Account preferences</h2><label>Display name <input id="name" maxlength="32" placeholder="Guest"></label>
+<label>Training notifications <input type="checkbox" id="notify"></label><label>Appearance <select id="appearance"><option>Midnight</option><option>High contrast</option><option>Light</option></select></label>
 <label>Reduce motion <input id="reduce" type="checkbox"></label><button class="primary">Save changes</button></article></form>
 <article id="security"><h2>Security preferences</h2><p>This guest profile uses a browser cookie. Anyone sharing this browser profile can see your training history. Password management and account sign-out require a registered account and are unavailable.</p><button class="danger" id="clear">Reset preferences</button></article></section>
 <section data-view-panel="missing" hidden><h1>Page not found</h1><p>That workspace view doesn’t exist.</p><button data-go="dashboard">Back to dashboard</button></section>

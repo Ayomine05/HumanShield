@@ -1,71 +1,8 @@
 """
-Scenario data and the adaptive-difficulty selection logic.
+Original scripted scenario data. library.py normalizes legacy difficulty labels.
 Kept separate from app.py so routing/API logic and scenario
 content don't have to live in one giant file.
 """
-
-SCENARIOS_BY_CATEGORY = {
-    "finance": {
-        "Beginner": "finance-otp-1",
-        "Advanced": "finance-otp-2",
-        "Expert": "finance-adaptive-1"
-    },
-    "work": {
-        "Intermediate": "work-bec-1",
-        "Advanced": "work-bec-2",
-        "Expert": "work-adaptive-1"
-    },
-    "social": {
-        "Intermediate": "social-verify-1",
-        "Advanced": "social-verify-2",
-        "Expert": "social-adaptive-1"
-    },
-    "personal": {
-        "Beginner": "personal-romance-2",
-        "Advanced": "personal-romance-1",
-        "Expert": "personal-adaptive-1"
-    },
-    "education": {
-        "Beginner": "education-scholarship-1",
-        "Advanced": "education-scholarship-2",
-        "Expert": "education-adaptive-1"
-    },
-    "economy": {
-        "Beginner": "economy-grant-1",
-        "Advanced": "economy-grant-2",
-        "Expert": "economy-adaptive-1"
-    },
-    "shopping": {
-        "Beginner": "shopping-delivery-1",
-        "Advanced": "shopping-delivery-2",
-        "Expert": "shopping-adaptive-1"
-    },
-    "government": {
-        "Intermediate": "government-immigration-1",
-        "Advanced": "government-immigration-2",
-        "Expert": "government-adaptive-1"
-    },
-    "gaming": {
-        "Beginner": "gaming-rewards-1",
-        "Advanced": "gaming-rewards-2",
-        "Expert": "gaming-adaptive-1"
-    }
-}
-
-def pick_scenario_for_category(category_id, last_score, previous_id=None):
-    tiers = SCENARIOS_BY_CATEGORY.get(category_id)
-    if not tiers:
-        return None, None
-
-    # Two decisions yield only 0, 50 or 100. Require practice at
-    # Advanced before unlocking Expert, even after a perfect first test.
-    difficulty = next(iter(tiers))
-    if last_score is not None and last_score >= 50:
-        difficulty = "Advanced"
-        if last_score >= 90 and previous_id in (tiers["Advanced"], tiers["Expert"]):
-            difficulty = "Expert"
-    return tiers[difficulty], difficulty
-
 
 def get_scenarios():
     step1_choice_a_feedback = (

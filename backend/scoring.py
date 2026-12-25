@@ -17,7 +17,7 @@ def weighted_score(answers):
 
 
 def level(score):
-    for threshold, name in [(90, "HumanShield Expert"), (75, "Strong"),
+    for threshold, name in [(90, "Security Ready"), (75, "Strong"),
                             (60, "Developing"), (40, "Needs Training")]:
         if score >= threshold:
             return name

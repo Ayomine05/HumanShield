@@ -4,7 +4,9 @@ import tempfile
 
 
 def _resolve_db_path():
-    # 1. An explicit location always wins (e.g. a persistent disk).
+    if os.getenv("VERCEL"):
+        return os.path.join(tempfile.gettempdir(), "humanshield.db")
+    # An explicit location wins on hosts with a persistent disk.
     explicit = os.environ.get("DATABASE_PATH")
     if explicit:
         return explicit
@@ -30,6 +32,8 @@ DB_PATH = _resolve_db_path()
 
 def is_temporary():
     """True when the database lives in a temp folder that can be wiped."""
+    if os.getenv("VERCEL"):
+        return True
     if os.environ.get("DATABASE_PATH"):
         return False
     return os.path.abspath(DB_PATH).startswith(os.path.abspath(tempfile.gettempdir()))
@@ -86,6 +90,21 @@ def init_db():
         cursor.execute("ALTER TABLE test_results ADD COLUMN attempt TEXT")
     cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS attempts ON test_results(learner, attempt)")
 
+    if "training" not in {r["name"] for r in cursor.execute("PRAGMA table_info(test_results)")}:
+        cursor.execute("ALTER TABLE test_results ADD COLUMN training TEXT DEFAULT 'adaptive'")
+        cursor.execute("ALTER TABLE test_results ADD COLUMN report TEXT")
+    for definition in (
+        "accounts (learner TEXT PRIMARY KEY,email TEXT UNIQUE,name TEXT,password TEXT,prefs TEXT DEFAULT '{}')",
+        "sessions (token TEXT PRIMARY KEY,learner TEXT,expires INTEGER)",
+        "limits (bucket TEXT PRIMARY KEY,started INTEGER,hits INTEGER)",
+        "runs (attempt TEXT PRIMARY KEY,learner TEXT,scenario TEXT,training TEXT,state TEXT,created INTEGER)",
+        "awards (learner TEXT,title TEXT,earned TEXT,PRIMARY KEY(learner,title))",
+        "certificates (learner TEXT,title TEXT,issued TEXT,score INTEGER,serial TEXT UNIQUE,name TEXT,PRIMARY KEY(learner,title))",
+        "notices (id INTEGER PRIMARY KEY,learner TEXT,message TEXT,seen INTEGER DEFAULT 0)"
+    ):
+        cursor.execute("CREATE TABLE IF NOT EXISTS "+definition)
+    cursor.execute("CREATE INDEX IF NOT EXISTS run_owner ON runs(learner,created)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS owner_notices ON notices(learner,id)")
     existing = cursor.execute("SELECT COUNT(*) FROM categories").fetchone()[0]
     if existing == 0:
         seed_categories(cursor)
